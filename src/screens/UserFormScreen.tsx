@@ -60,13 +60,9 @@ export default function UserFormScreen({ route, navigation }: Props) {
       return Alert.alert('Validación', 'Email inválido.');
     }
 
-    const onSuccess = () => {
-      Alert.alert(
-        'Listo',
-        'Cambio aceptado. Puede tardar ~1 s en reflejarse (consistencia eventual).',
-      );
-      navigation.navigate('UsersList');
-    };
+    // Con optimistic updates el cambio se ve al instante en la lista,
+    // así que basta con volver atrás (sin modal bloqueante).
+    const onSuccess = () => navigation.navigate('UsersList');
     const onError = (e: unknown) =>
       Alert.alert('Error', (e as Error).message);
 
