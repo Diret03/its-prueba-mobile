@@ -1,21 +1,35 @@
 import React from 'react';
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
-import { useUsersList } from '../hooks/useUsers';
+import { useDeleteUser, useUsersList } from '../hooks/useUsers';
 import { EmptyView, ErrorView, Loading } from '../components/StateViews';
+import UserRow from '../components/UserRow';
+import { User } from '../types/user';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'UsersList'>;
 
 export default function UsersListScreen({ navigation }: Props) {
   const { data, isLoading, isError, error, refetch, isRefetching } =
     useUsersList();
+  const del = useDeleteUser();
+
+  const confirmDelete = (user: User) =>
+    Alert.alert(
+      'Eliminar usuario',
+      `¿Eliminar a ${user.firstName} ${user.lastName}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: () =>
+            del.mutate(user.id, {
+              onError: (e) => Alert.alert('Error', (e as Error).message),
+            }),
+        },
+      ],
+    );
 
   if (isLoading) return <Loading />;
   if (isError)
@@ -34,45 +48,23 @@ export default function UsersListScreen({ navigation }: Props) {
         onRefresh={refetch}
         refreshing={isRefetching}
         contentContainerStyle={data?.length ? undefined : styles.flex}
+        ListHeaderComponent={
+          data?.length ? (
+            <Text style={styles.hint}>
+              Desliza una fila a la izquierda para editar o eliminar.
+            </Text>
+          ) : null
+        }
         ListEmptyComponent={
           <EmptyView message="Sin usuarios. Crea el primero con el botón +." />
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.card}
-            onPress={() =>
-              navigation.navigate('UserDetail', { id: item.id })
-            }
-          >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {item.firstName[0]}
-                {item.lastName[0]}
-              </Text>
-            </View>
-            <View style={styles.cardBody}>
-              <Text style={styles.name}>
-                {item.firstName} {item.lastName}
-              </Text>
-              <Text style={styles.email}>{item.email}</Text>
-            </View>
-            <View
-              style={[
-                styles.badge,
-                { backgroundColor: item.isActive ? '#dcfce7' : '#fee2e2' },
-              ]}
-            >
-              <Text
-                style={{
-                  color: item.isActive ? '#16a34a' : '#dc2626',
-                  fontSize: 12,
-                  fontWeight: '600',
-                }}
-              >
-                {item.isActive ? 'Activo' : 'Inactivo'}
-              </Text>
-            </View>
-          </TouchableOpacity>
+          <UserRow
+            user={item}
+            onPress={() => navigation.navigate('UserDetail', { id: item.id })}
+            onEdit={() => navigation.navigate('UserForm', { id: item.id })}
+            onDelete={() => confirmDelete(item)}
+          />
         )}
       />
       <TouchableOpacity
@@ -88,30 +80,13 @@ export default function UsersListScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f9fafb' },
   flex: { flex: 1 },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    marginHorizontal: 12,
+  hint: {
+    fontSize: 12,
+    color: '#6b7280',
+    textAlign: 'center',
     marginTop: 12,
-    padding: 14,
-    borderRadius: 12,
-    gap: 12,
-    elevation: 1,
+    marginBottom: 2,
   },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#2563eb',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: '#fff', fontWeight: '700' },
-  cardBody: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '600', color: '#111827' },
-  email: { fontSize: 13, color: '#6b7280', marginTop: 2 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   fab: {
     position: 'absolute',
     right: 20,
